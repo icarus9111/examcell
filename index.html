@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>ExamCell 3D – Datesheet Designer (GE 105)</title>
+<meta name="claude:search" content="ExamCell 3D is an interactive 3D datesheet designer for a university exam department, built for a Discrete Structures course. Students and courses form sets and a conflict relation, a 3D conflict graph is coloured to assign exam slots, with what-if experiments, counting tools, proofs and self-tests.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0f1220;--card:#181c30;--tx:#e8eaf6;--mu:#9aa0c3;--ac:#7c9cff;--ok:#4ade80;--bad:#f87171;--bd:#2b3052;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f5fb;--card:#fff;--tx:#1b1e33;--mu:#5b6086;--ac:#3b5bdb;--ok:#15803d;--bad:#b91c1c;--bd:#d9dcef}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
+header{padding:14px 16px 2px}h1{margin:0;font-size:20px}h1 span{color:var(--ac)}.sub{color:var(--mu);font-size:12px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 16px}nav button{white-space:nowrap}
+button,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:7px 11px}
+button{cursor:pointer}button.on,button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{padding:0 16px 24px;max-width:900px;margin:auto}section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}input[type=text]{flex:1;min-width:120px}input[type=number]{width:76px}
+canvas{width:100%;height:290px;border-radius:12px;background:radial-gradient(circle,#232a52,#0b0d1a);display:block;margin:6px 0}
+.sc{overflow-x:auto}table{border-collapse:collapse;font-family:monospace;font-size:12px}td,th{border:1px solid var(--bd);padding:3px 7px;text-align:center}
+.mu{color:var(--mu);font-size:13px}pre{white-space:pre-wrap;margin:6px 0;font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+details{margin:6px 0}summary{cursor:pointer;color:var(--ac);font-weight:600}h3{margin:4px 0}
+</style></head><body>
+<header><h1>Exam<span>Cell</span> 3D</h1><div class="sub">Datesheet designer for a university Exam Department · GE 105 Discrete Structures</div></header>
+<nav id="nav"></nav>
+<main>
+<section id="s1"><div class="card"><h3>1 · Enrolment data (sets)</h3>
+<div class="mu">The Exam Cell must give each course an exam slot so that <b>no student has two exams at once</b>. Each student is a set of courses.</div>
+<div class="row">Courses <input type="number" id="nc" value="9" min="4" max="12"> Students <input type="number" id="ns" value="40" min="5" max="150"> Seed <input type="number" id="sd" value="1"><button class="pri" onclick="gen()">Generate</button></div>
+<div class="row"><input type="text" id="add" value="0,3,5" placeholder="course ids"><button onclick="addS()">Add student (what-if)</button></div>
+<div id="en" class="sc"></div></div>
+<div class="card"><details open><summary>Definitions &amp; notation</summary><div class="mu">Let C={0,…,n−1} be courses and S<sub>i</sub>⊆C the courses of student i. Define R⊆C×C by (a,b)∈R ⇔ a≠b ∧ ∃i: {a,b}⊆S<sub>i</sub> (the <b>conflict relation</b>). Then |E(a)∩E(b)| (students enrolled in both) is the table above, where E(c) is the set of students taking c. R is <b>irreflexive</b> and <b>symmetric</b>, hence a simple graph.</div></details></div></section>
+
+<section id="s2"><div class="card"><h3>2 · 3D conflict graph &amp; slots</h3>
+<canvas id="c1"></canvas><div class="mu">Drag to rotate. Edge = shared students. Colour = exam slot.</div>
+<div class="row"><button onclick="doG()">Greedy datesheet</button><button class="pri" onclick="doX()">Optimal datesheet</button>
+<span>Slots available</span><input type="number" id="ks" value="3" min="1" max="12"><button onclick="doK()">Try k slots</button></div>
+<canvas id="c2"></canvas><div class="mu">Tower view: each column is a slot, each block an exam.</div>
+<div id="tt" class="sc"></div><pre id="inf"></pre></div>
+<div class="card"><details open><summary>Real-world meaning</summary><div class="mu">Fewer slots means a shorter exam season, lower hall and invigilator cost. The minimum number of slots is the chromatic number χ(G). Same model schedules hospital shifts, radio frequencies and airline gates.</div></details>
+<details><summary>Algorithms used</summary><div class="mu"><b>Greedy (Welsh–Powell):</b> sort courses by conflicts, give each the smallest slot not used by a neighbour. Fast, not always optimal. <b>Optimal:</b> backtracking tries k=ω, ω+1, … until a valid colouring exists. Exponential worst case, fine for ≤12 courses.</div></details></div></section>
+
+<section id="s3"><div class="card"><h3>3 · Counting for the Exam Cell</h3>
+<div class="row">Invigilators n <input type="number" id="cn" value="12"> choose k <input type="number" id="ck" value="4"><button class="pri" onclick="cnt()">Compute</button></div>
+<div class="row">Exams c <input type="number" id="pc" value="9"> Slots s <input type="number" id="ps" value="3"></div>
+<pre id="co"></pre></div>
+<div class="card"><details open><summary>Proof: pigeonhole for slots</summary><div class="mu">If c exams use s slots, some slot holds at least ⌈c/s⌉ exams. Suppose every slot held at most ⌈c/s⌉−1 &lt; c/s exams; then the total is &lt; s·(c/s)=c, a contradiction ∎. The Cell uses this to size halls.</div></details>
+<details><summary>Proof: C(n,k)=n!/(k!(n−k)!)</summary><div class="mu">Ordered duty lists of k invigilators: P(n,k)=n(n−1)…(n−k+1). Each unordered team is counted k! times (its orderings), so C(n,k)=P(n,k)/k! ∎.</div></details></div></section>
+
+<section id="s4"><div class="card"><h3>4 · Proofs</h3>
+<details open><summary>Greedy never needs more than Δ+1 slots</summary><div class="mu">When course v is coloured, at most deg(v)≤Δ neighbours already have colours, so among slots 0..Δ at least one is free. Hence every course gets a slot ≤Δ ∎. Shown live in tab 2.</div></details>
+<details open><summary>χ(G) ≥ ω(G) (clique lower bound)</summary><div class="mu">A clique of size ω is a set of courses that pairwise share a student, so all need different slots. Therefore at least ω slots are required ∎. So the optimal search starts at ω.</div></details>
+<details open><summary>Handshake lemma</summary><div class="mu">Each conflict edge adds 1 to the degree of both its ends, so Σdeg = 2|E| ∎. The sum of conflict degrees is always even.</div></details>
+<details><summary>Why adding a student can only keep or raise χ</summary><div class="mu">A new student only adds edges (or none). Any valid colouring of the larger graph is valid on the smaller one, so χ(G)≤χ(G+student) ∎. Try it in tab 1.</div></details></div>
+<div class="card"><h3>5 · Self-tests</h3><button class="pri" onclick="tests()">Run tests</button><pre id="to"></pre></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const NM=['DS','Calc','Phy','PF','Eng','AI','Stat','LA','Eth','DB','OS','Net'],PAL=[0x7c9cff,0xf87171,0x4ade80,0xfacc15,0xc084fc,0xfb923c,0x22d3ee,0xf472b6,0xa3e635,0x94a3b8,0x60a5fa,0xe879f9];
+const tabs=[['s1','Enrolment'],['s2','Datesheet 3D'],['s3','Counting'],['s4','Proofs & Tests']];let cur='s1';
+tabs.forEach(([id,n])=>{const b=document.createElement('button');b.textContent=n;b.id='b'+id;b.onclick=()=>show(id);$('nav').appendChild(b)});
+function show(id){cur=id;tabs.forEach(([t])=>{$(t).classList.toggle('on',t==id);$('b'+t).classList.toggle('on',t==id)});sz()}
+function mk(cv,z){let r;try{r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){return null}
+const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(50,1,.1,100);c.position.z=z;s.add(new THREE.AmbientLight(0xffffff,.65));
+const l=new THREE.PointLight(0xffffff,1);l.position.set(5,8,10);s.add(l);const g=new THREE.Group();s.add(g);let d=0,px,py,au=true;cv.style.touchAction='none';
+cv.onpointerdown=e=>{d=1;px=e.clientX;py=e.clientY;au=false};addEventListener('pointerup',()=>d=0);
+cv.onpointermove=e=>{if(d){g.rotation.y+=(e.clientX-px)*.01;g.rotation.x+=(e.clientY-py)*.01;px=e.clientX;py=e.clientY}};
+return{g,size(){const w=cv.clientWidth,h=cv.clientHeight;if(w){r.setSize(w,h,false);c.aspect=w/h;c.updateProjectionMatrix()}},tick(){if(au)g.rotation.y+=.004;r.render(s,c)}}}
+const clr=g=>{while(g.children.length)g.remove(g.children[0])};
+function lab(t,k){const a=document.createElement('canvas');a.width=a.height=96;const x=a.getContext('2d');x.fillStyle='#fff';x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,48,50);
+const p=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(a),depthTest:false}));p.scale.set(k,k,1);return p}
+const G1=mk($('c1'),11),G2=mk($('c2'),12);function sz(){G1&&G1.size();G2&&G2.size()}addEventListener('resize',sz);
+(function lp(){requestAnimationFrame(lp);if(cur=='s2'){G1&&G1.tick();G2&&G2.tick()}})();
+/* ----- data ----- */
+let n,stu,M,col=null,nodes=[];
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function matrix(){M=Array.from({length:n},()=>Array(n).fill(0));stu.forEach(S=>S.forEach(a=>S.forEach(b=>{if(a!=b)M[a][b]++})))}
+const adj=(a,b)=>a!=b&&M[a][b]>0,nb=v=>[...Array(n).keys()].filter(u=>adj(v,u)),deg=v=>nb(v).length;
+function gen(){n=Math.min(12,Math.max(4,+$('nc').value|0));const m=Math.min(150,Math.max(5,+$('ns').value|0)),r=rng(+$('sd').value);stu=[];
+for(let i=0;i<m;i++){const S=new Set,k=3+(r()<.4?1:0);while(S.size<k)S.add(Math.floor(r()*n));stu.push([...S].sort((a,b)=>a-b))}refresh()}
+function addS(){const S=[...new Set($('add').value.split(',').map(x=>+x.trim()))].filter(x=>Number.isInteger(x)&&x>=0&&x<n).sort((a,b)=>a-b);
+if(S.length<1){alert;return}const before=exact().k;stu.push(S);refresh();$('inf').textContent='What-if: added student {'+S+'}. χ was '+before+' now '+exact().k;}
+function refresh(){matrix();col=null;enr();draw3();showCol(null);info()}
+function enr(){let h=`<div class="mu">${stu.length} students. Courses (0..${n-1}): ${NM.slice(0,n).map((x,i)=>i+'='+x).join(', ')}</div><table><tr><th>|E∩E|</th>${NM.slice(0,n).map(x=>`<th>${x}</th>`).join('')}</tr>`;
+for(let i=0;i<n;i++){h+=`<tr><th>${NM[i]}</th>`+M[i].map((v,j)=>`<td style="${i==j?'opacity:.3':v?'background:rgba(124,156,255,'+Math.min(.8,v/8)+')':''}">${i==j?stu.filter(s=>s.includes(i)).length:v}</td>`).join('')+'</tr>'}
+$('en').innerHTML=h+'</table><div class="mu">Diagonal = course size. Off-diagonal &gt;0 means a conflict.</div>'}
+/* ----- colouring ----- */
+function greedy(){const o=[...Array(n).keys()].sort((a,b)=>deg(b)-deg(a)),c=Array(n).fill(-1);o.forEach(v=>{const u=new Set(nb(v).map(x=>c[x]));let k=0;while(u.has(k))k++;c[v]=k});return c}
+function tryK(k){const o=[...Array(n).keys()].sort((a,b)=>deg(b)-deg(a)),c=Array(n).fill(-1);
+(function f(i){if(i==n)return true;const v=o[i],u=new Set(nb(v).map(x=>c[x]));for(let s=0;s<k;s++){if(u.has(s))continue;c[v]=s;if(f(i+1))return true;c[v]=-1;if(s>Math.max(-1,...c))break}c[v]=-1;return false})(0)||(c.fill(-1));return c[0]<0?null:c}
+function omega(){let b=0;for(let m=1;m<1<<n;m++){const v=[];for(let i=0;i<n;i++)if(m>>i&1)v.push(i);if(v.length>b&&v.every((x,i)=>v.every((y,j)=>i==j||adj(x,y))))b=v.length}return b}
+function exact(){for(let k=Math.max(1,omega());k<=n;k++){const c=tryK(k);if(c)return{k,c}}}
+const valid=c=>{for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(adj(i,j)&&c[i]==c[j])return false;return true};
+const ns=c=>Math.max(...c)+1;
+function doG(){col=greedy();showCol(col);info('Greedy')}
+function doX(){col=exact().c;showCol(col);info('Optimal')}
+function doK(){const k=+$('ks').value|0,c=tryK(k);if(c){col=c;showCol(c);info('k='+k+' slots: FEASIBLE ✓')}else{const x=exact();col=x.c;showCol(col);info('k='+k+' slots: IMPOSSIBLE (χ='+x.k+', showing optimal)')}}
+function info(h){const E=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(adj(i,j))E.push([i,j]);const D=Math.max(...[...Array(n).keys()].map(deg)),sd=[...Array(n).keys()].reduce((a,v)=>a+deg(v),0),w=omega(),x=exact().k,g=ns(greedy());
+$('inf').textContent=(h?h+'\n':'')+`|V|=${n}, conflicts |E|=${E.length}, Σdeg=${sd}=2|E| ✓\nΔ=${D}, clique ω=${w}, greedy=${g}≤Δ+1=${D+1} ✓, optimal χ=${x}\nBounds: ω ≤ χ ≤ greedy ≤ Δ+1  →  ${w} ≤ ${x} ≤ ${g} ≤ ${D+1}`+(col?`\nClash check: ${valid(col)?'no student has two exams at once ✓':'CLASH ✗'}`:'')}
+/* ----- 3D ----- */
+function draw3(){if(!G1)return;clr(G1.g);nodes=[];const P=[];for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=i*2.4;P.push(new THREE.Vector3(Math.cos(t)*r*3.6,y*3.6,Math.sin(t)*r*3.6))}
+const pt=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(adj(i,j))pt.push(P[i],P[j]);
+G1.g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pt),new THREE.LineBasicMaterial({color:0x8890c8})));
+for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.2+.05*Math.sqrt(stu.filter(s=>s.includes(i)).length),20,16),new THREE.MeshStandardMaterial({color:0x666c9a}));m.position.copy(P[i]);
+const l=lab(NM[i],1.5);l.position.copy(P[i]);l.position.y+=.75;G1.g.add(m,l);nodes.push(m)}}
+function showCol(c){nodes.forEach((m,i)=>m.material.color.setHex(c?PAL[c[i]]:0x666c9a));if(G2){clr(G2.g);if(c){const k=ns(c),cnt=Array(k).fill(0);
+for(let i=0;i<n;i++){const s=c[i],h=Math.max(.5,Math.sqrt(stu.filter(x=>x.includes(i)).length)/2.2),b=new THREE.Mesh(new THREE.BoxGeometry(1.2,.7,1.2),new THREE.MeshStandardMaterial({color:PAL[s]}));
+b.position.set((s-(k-1)/2)*1.7,cnt[s]*.8-1.5,0);cnt[s]++;G2.g.add(b);const l=lab(NM[i],.9);l.position.copy(b.position);l.position.z=.8;G2.g.add(l)}
+for(let s=0;s<k;s++){const l=lab('S'+(s+1),1.1);l.position.set((s-(k-1)/2)*1.7,-2.4,0);G2.g.add(l)}}}
+if(!c){$('tt').innerHTML='';return}
+let h='<table><tr><th>Slot</th><th>Exams</th><th>Seats needed</th></tr>';for(let s=0;s<ns(c);s++){const cs=c.map((x,i)=>x==s?i:-1).filter(i=>i>=0);
+h+=`<tr><td>S${s+1}</td><td>${cs.map(i=>NM[i]).join(', ')}</td><td>${stu.filter(S=>S.some(x=>cs.includes(x))).length}</td></tr>`}$('tt').innerHTML=h+'</table>'}
+/* ----- counting ----- */
+function C(a,b){let r=1n;for(let i=1n;i<=BigInt(b);i++)r=r*(BigInt(a)-BigInt(b)+i)/i;return r}
+function P(a,b){let r=1n;for(let i=0;i<b;i++)r*=BigInt(a-i);return r}
+function cnt(){const a=+$('cn').value|0,b=+$('ck').value|0,c=+$('pc').value|0,s=+$('ps').value|0;if(a<0||b<0||b>a||a>60||s<1){$('co').textContent='Need 0 ≤ k ≤ n ≤ 60, s ≥ 1';return}
+$('co').textContent=`Duty teams of ${b} from ${a}: C(${a},${b}) = ${C(a,b)}\nOrdered duty rosters: P(${a},${b}) = ${P(a,b)} = C·${b}! ✓\nPigeonhole: ${c} exams in ${s} slots → some slot has ≥ ${Math.ceil(c/s)} exams\nAll possible slot assignments: ${s}^${c} = ${BigInt(s)**BigInt(c)}`}
+/* ----- tests ----- */
+function tests(){const o=[],t=(a,f)=>{let k;try{k=f()}catch(e){k=false}o.push((k?'✓ ':'✗ ')+a)};
+const run=f=>{for(let s=1;s<=40;s++){$('sd').value=s;$('nc').value=4+s%9;$('ns').value=10+s*3;gen();if(!f())return false}return true};
+t('Conflict relation symmetric & irreflexive',()=>run(()=>M.every((r,i)=>r.every((v,j)=>v==M[j][i])&&!adj(i,i))));
+t('Handshake Σdeg=2|E|',()=>run(()=>{let s=0,e=0;for(let i=0;i<n;i++){s+=deg(i);for(let j=i+1;j<n;j++)e+=adj(i,j)}return s==2*e}));
+t('Greedy colouring valid & ≤Δ+1',()=>run(()=>{const c=greedy();return valid(c)&&ns(c)<=Math.max(...[...Array(n).keys()].map(deg))+1}));
+t('Optimal valid, ω ≤ χ ≤ greedy',()=>run(()=>{const x=exact();return valid(x.c)&&omega()<=x.k&&x.k<=ns(greedy())}));
+t('No k<χ slots feasible (minimality)',()=>run(()=>{const x=exact();return x.k==1||!tryK(x.k-1)}));
+t('Adding a student never lowers χ',()=>run(()=>{const a=exact().k;stu.push([0,1,2]);matrix();const b=exact().k;return b>=a}));
+t('C(n,k)·k! = P(n,k)',()=>{for(let a=0;a<=15;a++)for(let b=0;b<=a;b++){let f=1n;for(let i=2n;i<=BigInt(b);i++)f*=i;if(C(a,b)*f!=P(a,b))return false}return true});
+$('sd').value=1;$('nc').value=9;$('ns').value=40;gen();$('to').textContent=o.join('\n')+`\n${o.filter(x=>x[0]=='✓').length}/${o.length} passed`}
+gen();cnt();show('s1');
+</script></body></html>
